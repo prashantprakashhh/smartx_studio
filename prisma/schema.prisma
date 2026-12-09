@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model CreativeAsset {
+  id                  String     @id @default(cuid())
+  title               String
+  advertiser          String
+  parentCompany       String?
+  category            String
+  market              String     @default("DE")
+  broadcasterTarget   String
+  adFormat            String
+  universalAdId       String?
+  widthPx             Int
+  heightPx            Int
+  durationSec         Int
+  bitrateKbps         Int
+  frameRate           Int        @default(25)
+  loudnessLufs        Float
+  truePeakDbtp        Float      @default(-1.2)
+  disclaimerText      String
+  disclaimerFontPx    Int
+  disclaimerContrast  Float
+  disclaimerPosition  String
+  accentColor         String     @default("#38BDF8")
+  headline            String
+  subline             String     @default("")
+  ctaLabel            String     @default("Mehr erfahren")
+  vastXml             String     @db.Text
+  daypart             String
+  approvalStatus      String     @default("PENDING_REVIEW")
+  approvedBy          String?
+  lastAuditedAt       DateTime?
+  auditLogs           AuditLog[]
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+}
+
+model AuditLog {
+  id            String        @id @default(cuid())
+  creativeId    String
+  creative      CreativeAsset @relation(fields: [creativeId], references: [id], onDelete: Cascade)
+  action        String
+  actor         String
+  score         Int
+  blockerCount  Int
+  summary       String
+  createdAt     DateTime      @default(now())
+}
+
+model KnowledgeNode {
+  id          String          @id
+  type        String
+  label       String
+  metadata    Json
+  outgoing    KnowledgeEdge[] @relation("EdgeSource")
+  incoming    KnowledgeEdge[] @relation("EdgeTarget")
+  createdAt   DateTime        @default(now())
+}
+
+model KnowledgeEdge {
+  id        String        @id @default(cuid())
+  sourceId  String
+  targetId  String
+  relation  String
+  metadata  Json?
+  source    KnowledgeNode @relation("EdgeSource", fields: [sourceId], references: [id], onDelete: Cascade)
+  target    KnowledgeNode @relation("EdgeTarget", fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([sourceId, relation])
+  @@index([targetId, relation])
+}
